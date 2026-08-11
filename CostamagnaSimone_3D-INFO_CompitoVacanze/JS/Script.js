@@ -1,18 +1,26 @@
 "use strict"
 
+// --- ELEMENTI DEL DOM ED ELEMENTI GLOBALI ---
 const griglia1 = document.getElementById("GrigliaAvversaria");
 const griglia2 = document.getElementById("GrigliaAmica");
 let dimensioneGriglia = 8;
-let matriceOccupazione = [];
-let matriceOccupazioneAmica = [];
 
+// Matrici booleane per tracciare le celle occupate (true/false)
+let matriceOccupazione = [];      // Per la griglia nemica
+let matriceOccupazioneAmica = []; // Per la griglia amica
+
+// Lunghezze delle navi disponibili nel gioco
 let naviAmiche = [1, 2, 3, 4, 5];
 let naviNemiche = [1, 2, 3, 4, 5];
-let naviUtente = [];
-let naviNemicheGioco = [];
-let naveSelezionata = null;
-let celleGrigliaAmica = [];
-let celleGrigliaAvversaria = [];
+
+// Array di stato del gioco
+let naviUtente = [];          // Oggetti delle navi dell'utente
+let naviNemicheGioco = [];    // Oggetti delle navi generate per il nemico
+let naveSelezionata = null;    // Riferimento alla nave attualmente scelta dall'utente
+let celleGrigliaAmica = [];   // Array di tutti gli elementi DOM delle celle amiche
+let celleGrigliaAvversaria = []; // Array di tutti gli elementi DOM delle celle nemiche
+
+// Variabili di stato della partita e timer
 let partitaInCorso = false;
 let turno = "utente";
 let timerPartita = null;
@@ -20,12 +28,16 @@ let tempoPartita = 0;
 let tentativiEffettuati = 0;
 let partitaTerminata = false;
 
+// Avvio automatico al caricamento della pagina
 window.onload = () => {
     inizializzaGioco();
     document.getElementById("btnRuota").addEventListener("click", ruotaNaveSelezionata);
     document.getElementById("btnRuota").classList.add("d-none");
 };
 
+/**
+ * Resetta lo stato di gioco e rigenera griglie e navi.
+ */
 function inizializzaGioco() {
     fermaTimer();
     tempoPartita = 0;
@@ -40,9 +52,12 @@ function inizializzaGioco() {
     naviNemicheGioco = [];
     celleGrigliaAmica = [];
     celleGrigliaAvversaria = [];
+
+    // Inizializza le matrici di occupazione con valori 'false'
     matriceOccupazione = Array.from({ length: dimensioneGriglia }, () => Array(dimensioneGriglia).fill(false));
     matriceOccupazioneAmica = Array.from({ length: dimensioneGriglia }, () => Array(dimensioneGriglia).fill(false));
 
+    // Pulizia del DOM delle vecchie griglie e menu
     griglia1.querySelectorAll(".grid").forEach((griglia) => griglia.remove());
     griglia2.querySelectorAll(".grid").forEach((griglia) => griglia.remove());
     document.getElementById("NaviNemiche").innerHTML = "";
@@ -55,8 +70,10 @@ function inizializzaGioco() {
     document.getElementById("btnRuota").classList.add("d-none");
     document.getElementById("istruzioni").innerHTML = "Posiziona tutte le navi e poi premi Finito";
 
+    // Calcola e imposta dinamicamente la dimensione delle celle nel CSS
     document.documentElement.style.setProperty("--dimensione-cella", `${Math.min(50, Math.floor(420 / dimensioneGriglia))}px`);
 
+    // Generazione dinamica delle griglie di gioco
     generaGriglia(griglia1);
     generaGriglia(griglia2);
     celleGrigliaAmica = Array.from(griglia2.querySelectorAll(".cella"));
@@ -64,6 +81,9 @@ function inizializzaGioco() {
     caricaNavi();
 }
 
+/**
+ * Crea la struttura a righe e colonne HTML della griglia salvando i dati direttamente nelle proprietà dell'oggetto DOM.
+ */
 function generaGriglia(Griglia) {
     const griglia = document.createElement("div");
     griglia.classList.add("grid");
@@ -78,40 +98,49 @@ function generaGriglia(Griglia) {
 
         for (let j = 0; j < dimensioneGriglia; j++) {
             const colonna = document.createElement("div");
-            colonna.classList.add("col");
-            colonna.classList.add("cella");
+            colonna.classList.add("col", "cella");
             colonna.id = "colonna";
-            colonna.dataset.row = i;
-            colonna.dataset.col = j;
-            colonna.dataset.griglia = Griglia.id === "GrigliaAmica" ? "amica" : "avversaria";
+            
+            // Proprietà dirette dell'elemento DOM (Nessun dataset)
+            colonna.riga = i;
+            colonna.colonna = j;
+            colonna.griglia = Griglia.id === "GrigliaAmica" ? "amica" : "avversaria";
+            colonna.stato = null;
+            colonna.shipId = null;
+
             colonna.addEventListener("click", gestisciClickCella);
             riga.append(colonna);
         }
     }
 }
 
+/**
+ * Genera gli elementi visivi delle navi nei menu laterali usando proprietà dirette.
+ */
 function caricaNavi() {
+    // Genera lista navi nemiche
     for (let i = 0; i < naviNemiche.length; i++) {
         const nave = document.createElement("div");
         nave.classList.add("naveNemica");
         nave.id = "nn" + i;
-        nave.dataset.id = "nn" + i;
+        nave.idNave = "nn" + i;
         nave.style.width = 20 * (i + 1) + "px";
         document.getElementById("NaviNemiche").appendChild(nave);
     }
 
+    // Genera lista navi amiche e istanzia l'oggetto di tracciamento
     const contenitore = document.getElementById("NaviAmiche");
     for (let i = 0; i < naviAmiche.length; i++) {
         const nave = document.createElement("div");
         nave.classList.add("naveAmica");
-        nave.dataset.id = "na" + i;
-        nave.dataset.lunghezza = naviAmiche[i];
+        nave.idNave = "na" + i;
+        nave.lunghezzaNave = naviAmiche[i];
         nave.style.width = 20 * (i + 1) + "px";
         nave.addEventListener("click", selezionaNave);
         contenitore.appendChild(nave);
 
         naviUtente.push({
-            id: nave.dataset.id,
+            id: nave.idNave,
             lunghezza: naviAmiche[i],
             elemento: nave,
             posizionato: false,
@@ -121,10 +150,11 @@ function caricaNavi() {
     }
 }
 
+/**
+ * Ridimensiona visivamente l'elemento nave in base all'orientazione e alla dimensione della cella.
+ */
 function applicaOrientazione(nave, dimensioneCella = 20) {
-    if (!nave || !nave.elemento) {
-        return;
-    }
+    if (!nave || !nave.elemento) return;
 
     if (nave.orientazione === "verticale") {
         nave.elemento.style.width = dimensioneCella + "px";
@@ -137,44 +167,49 @@ function applicaOrientazione(nave, dimensioneCella = 20) {
     nave.elemento.style.transform = "rotate(0deg)";
 }
 
+/**
+ * Gestisce la selezione di una nave amica prima del posizionamento.
+ */
 function selezionaNave(event) {
-    if (partitaInCorso) {
-        return;
-    }
+    if (partitaInCorso) return;
 
     event.stopPropagation();
 
-    if (naveSelezionata && naveSelezionata.id !== event.currentTarget.dataset.id) {
+    const naveTarget = event.currentTarget;
+
+    // Deseleziona la nave precedente se presente
+    if (naveSelezionata && naveSelezionata.id !== naveTarget.idNave) {
         naveSelezionata.elemento.classList.remove("nave-selezionata");
     }
 
-    naveSelezionata = naviUtente.find((nave) => nave.id === event.currentTarget.dataset.id);
+    naveSelezionata = naviUtente.find((nave) => nave.id === naveTarget.idNave);
 
-    if (!naveSelezionata) {
-        return;
-    }
+    if (!naveSelezionata) return;
 
     naveSelezionata.elemento.classList.add("nave-selezionata");
     document.getElementById("btnRuota").classList.remove("d-none");
 }
 
+/**
+ * Gestisce i click sulle celle sia in fase di posizionamento che durante il gioco.
+ */
 function gestisciClickCella(event) {
     const cella = event.currentTarget;
 
+    // FASE DI GIOCO: Gestione degli attacchi dell'utente
     if (partitaInCorso) {
-        if (cella.dataset.griglia !== "avversaria" || turno !== "utente" || cella.dataset.stato) {
+        if (cella.griglia !== "avversaria" || turno !== "utente" || cella.stato) {
             return;
         }
-
         eseguiAttaccoUtente(cella);
         return;
     }
 
-    if (cella.dataset.griglia !== "amica") {
-        return;
-    }
+    // FASE DI PREPARAZIONE: Posizionamento o re-selezione navi amiche
+    if (cella.griglia !== "amica") return;
 
-    const shipId = cella.dataset.shipId;
+    // Se si clicca su una nave già posizionata, la si seleziona di nuovo
+    const shipId = cella.shipId;
     if (shipId) {
         const naveOccupante = naviUtente.find((nave) => nave.id === shipId);
         if (naveOccupante) {
@@ -188,17 +223,13 @@ function gestisciClickCella(event) {
         }
     }
 
-    if (!naveSelezionata) {
-        return;
-    }
+    if (!naveSelezionata) return;
 
-    const riga = Number(cella.dataset.row);
-    const colonna = Number(cella.dataset.col);
+    const riga = cella.riga;
+    const colonna = cella.colonna;
     const posizioni = calcolaPosizioniValide(naveSelezionata, riga, colonna);
 
-    if (!posizioni) {
-        return;
-    }
+    if (!posizioni) return;
 
     posizionaNave(naveSelezionata, posizioni);
     naveSelezionata.elemento.classList.remove("nave-selezionata");
@@ -206,6 +237,9 @@ function gestisciClickCella(event) {
     document.getElementById("btnRuota").classList.add("d-none");
 }
 
+/**
+ * Verifica se la nave può essere posizionata a partire dalla riga/colonna data.
+ */
 function calcolaPosizioniValide(nave, riga, colonna) {
     const posizioni = [];
     const celleCorrenti = nave.posizionato ? nave.celle : [];
@@ -214,16 +248,16 @@ function calcolaPosizioniValide(nave, riga, colonna) {
         const nuovaRiga = nave.orientazione === "verticale" ? riga + offset : riga;
         const nuovaColonna = nave.orientazione === "orizzontale" ? colonna + offset : colonna;
 
+        // Controllo dei confini della griglia
         if (nuovaRiga < 0 || nuovaRiga >= dimensioneGriglia || nuovaColonna < 0 || nuovaColonna >= dimensioneGriglia) {
             return null;
         }
 
-        const cella = celleGrigliaAmica.find((elemento) => Number(elemento.dataset.row) === nuovaRiga && Number(elemento.dataset.col) === nuovaColonna);
-        if (!cella) {
-            return null;
-        }
+        const cella = celleGrigliaAmica.find((elemento) => elemento.riga === nuovaRiga && elemento.colonna === nuovaColonna);
+        if (!cella) return null;
 
-        const eGiaOccupataDallaNave = celleCorrenti.some((elemento) => Number(elemento.dataset.row) === nuovaRiga && Number(elemento.dataset.col) === nuovaColonna);
+        // Controllo sovrapposizione con altre navi
+        const eGiaOccupataDallaNave = celleCorrenti.some((elemento) => elemento.riga === nuovaRiga && elemento.colonna === nuovaColonna);
         if (!eGiaOccupataDallaNave && matriceOccupazioneAmica[nuovaRiga][nuovaColonna]) {
             return null;
         }
@@ -234,35 +268,41 @@ function calcolaPosizioniValide(nave, riga, colonna) {
     return posizioni;
 }
 
+/**
+ * Inserisce fisicamente la nave nella griglia calcolando la posizione 
+ * tramite l'indice moltiplicato per la dimensione della cella.
+ */
 function posizionaNave(nave, posizioni) {
     if (nave.posizionato) {
         rimuoviPosizione(nave);
     }
 
+    // Aggiorna la matrice e le proprietà delle celle
     posizioni.forEach((cella) => {
-        const riga = Number(cella.dataset.row);
-        const colonna = Number(cella.dataset.col);
+        const riga = cella.riga;
+        const colonna = cella.colonna;
         cella.classList.add("nave-posizionata");
-        cella.setAttribute("data-ship-id", nave.id);
+        cella.shipId = nave.id;
         matriceOccupazioneAmica[riga][colonna] = true;
     });
 
     const contenitoreGriglia = griglia2.querySelector(".grid");
     contenitoreGriglia.style.position = "relative";
 
+    // Sposta l'elemento HTML all'interno del contenitore della griglia
     if (nave.elemento.parentElement) {
         nave.elemento.parentElement.removeChild(nave.elemento);
     }
     contenitoreGriglia.appendChild(nave.elemento);
 
+    // Calcolo matematico basato sull'indice della prima cella
     const primaCella = posizioni[0];
-    const rectGrid = contenitoreGriglia.getBoundingClientRect();
-    const rectCella = primaCella.getBoundingClientRect();
+    const dimCella = Math.min(50, Math.floor(420 / dimensioneGriglia));
 
-    const top = rectCella.top - rectGrid.top;
-    const left = rectCella.left - rectGrid.left;
-    const dimCella = rectCella.width;
+    const left = primaCella.colonna * dimCella;
+    const top = primaCella.riga * dimCella;
 
+    // Applicazione stili per sovrapporre la nave
     nave.elemento.classList.add("nave-posizionata");
     nave.elemento.style.margin = "0";
     nave.elemento.style.position = "absolute";
@@ -277,16 +317,17 @@ function posizionaNave(nave, posizioni) {
     nave.posizionato = true;
 }
 
+/**
+ * Rimuove una nave dalla griglia e la riporta nel menu laterale.
+ */
 function rimuoviPosizione(nave) {
-    if (!nave.posizionato) {
-        return;
-    }
+    if (!nave.posizionato) return;
 
     nave.celle.forEach((cella) => {
-        const riga = Number(cella.dataset.row);
-        const colonna = Number(cella.dataset.col);
+        const riga = cella.riga;
+        const colonna = cella.colonna;
         cella.classList.remove("nave-posizionata");
-        cella.removeAttribute("data-ship-id");
+        cella.shipId = null;
         matriceOccupazioneAmica[riga][colonna] = false;
     });
 
@@ -307,33 +348,38 @@ function rimuoviPosizione(nave) {
     nave.posizionato = false;
 }
 
+/**
+ * Ruota la nave selezionata (Orizzontale <-> Verticale).
+ */
 function ruotaNaveSelezionata() {
-    if (!naveSelezionata) {
-        return;
-    }
+    if (!naveSelezionata) return;
 
     const orientazionePrecedente = naveSelezionata.orientazione;
     naveSelezionata.orientazione = orientazionePrecedente === "orizzontale" ? "verticale" : "orizzontale";
 
     if (naveSelezionata.posizionato && naveSelezionata.celle.length > 0) {
         const primaCella = naveSelezionata.celle[0];
-        const riga = Number(primaCella.dataset.row);
-        const colonna = Number(primaCella.dataset.col);
+        const riga = primaCella.riga;
+        const colonna = primaCella.colonna;
         const nuovePosizioni = calcolaPosizioniValide(naveSelezionata, riga, colonna);
 
         if (nuovePosizioni) {
             rimuoviPosizione(naveSelezionata);
             posizionaNave(naveSelezionata, nuovePosizioni);
         } else {
+            // Se la rotazione è bloccata, ripristina l'orientazione precedente
             naveSelezionata.orientazione = orientazionePrecedente;
-            const rectCella = primaCella.getBoundingClientRect();
-            applicaOrientazione(naveSelezionata, rectCella.width);
+            const dimCella = Math.min(50, Math.floor(420 / dimensioneGriglia));
+            applicaOrientazione(naveSelezionata, dimCella);
         }
     } else {
         applicaOrientazione(naveSelezionata);
     }
 }
 
+/**
+ * Algoritmo casuale per il posizionamento delle navi nemiche.
+ */
 function posizionaNaviNemiche() {
     naviNemicheGioco = [];
     naviNemiche.forEach((lunghezza, indice) => {
@@ -381,11 +427,10 @@ function tutteLeNaviPosizionate() {
     return naviUtente.every((nave) => nave.posizionato);
 }
 
+// --- GESTIONE TIMER E STATISTICHE ---
 function aggiornaTimer() {
     const elementoTimer = document.getElementById("timerPartita");
-    if (!elementoTimer) {
-        return;
-    }
+    if (!elementoTimer) return;
 
     const minuti = String(Math.floor(tempoPartita / 60)).padStart(2, "0");
     const secondi = String(tempoPartita % 60).padStart(2, "0");
@@ -437,10 +482,11 @@ function mostraMessaggioAffondamento(testo) {
     }, 1800);
 }
 
+/**
+ * Aggiorna l'interfaccia quando una nave viene completamente affondata.
+ */
 function segnaNaveAffondata(nave) {
-    if (!nave || !nave.elemento || !nave.celle) {
-        return;
-    }
+    if (!nave || !nave.elemento || !nave.celle) return;
 
     nave.affondata = true;
     nave.elemento.classList.add("affondata");
@@ -455,7 +501,7 @@ function segnaNaveAffondata(nave) {
     const celleDelCampo = nave.elemento.classList.contains("naveNemica") ? celleGrigliaAvversaria : celleGrigliaAmica;
 
     nave.celle.forEach((posizione) => {
-        const cella = celleDelCampo.find((elemento) => Number(elemento.dataset.row) === posizione.riga && Number(elemento.dataset.col) === posizione.colonna);
+        const cella = celleDelCampo.find((elemento) => elemento.riga === posizione.riga && elemento.colonna === posizione.colonna);
         if (cella) {
             cella.classList.add("nave-affondata");
             if (!cella.textContent) {
@@ -465,16 +511,17 @@ function segnaNaveAffondata(nave) {
     });
 }
 
+/**
+ * Controlla se tutte le celle di una nave specifica sono state colpite.
+ */
 function controllaAffondamento(nave, tipo) {
-    if (!nave || nave.affondata) {
-        return false;
-    }
+    if (!nave || nave.affondata) return false;
 
     const tutteColpite = nave.celle.every((posizione) => {
         if (tipo === "nemica") {
-            return celleGrigliaAvversaria.some((cella) => Number(cella.dataset.row) === posizione.riga && Number(cella.dataset.col) === posizione.colonna && cella.dataset.stato === "colpita");
+            return celleGrigliaAvversaria.some((cella) => cella.riga === posizione.riga && cella.colonna === posizione.colonna && cella.stato === "colpita");
         }
-        return celleGrigliaAmica.some((cella) => Number(cella.dataset.row) === posizione.riga && Number(cella.dataset.col) === posizione.colonna && cella.dataset.stato === "colpita");
+        return celleGrigliaAmica.some((cella) => cella.riga === posizione.riga && cella.colonna === posizione.colonna && cella.stato === "colpita");
     });
 
     if (tutteColpite) {
@@ -487,15 +534,18 @@ function controllaAffondamento(nave, tipo) {
     return false;
 }
 
+/**
+ * Logica di attacco del giocatore sulla griglia nemica.
+ */
 function eseguiAttaccoUtente(cella) {
-    const riga = Number(cella.dataset.row);
-    const colonna = Number(cella.dataset.col);
+    const riga = cella.riga;
+    const colonna = cella.colonna;
     tentativiEffettuati++;
     aggiornaStatistiche();
 
     const naveNemica = naviNemicheGioco.find((nave) => nave.celle.some((posizione) => posizione.riga === riga && posizione.colonna === colonna));
 
-    cella.dataset.stato = "colpita";
+    cella.stato = "colpita";
     if (naveNemica) {
         naveNemica.colpite++;
         cella.classList.add("colpita");
@@ -511,29 +561,34 @@ function eseguiAttaccoUtente(cella) {
         cella.textContent = "•";
     }
 
+    // Passaggio del turno alla CPU
     turno = "nemico";
     document.getElementById("istruzioni").innerHTML = "Turno del nemico...";
     window.setTimeout(eseguiAttaccoNemico, 700);
 }
 
+/**
+ * Logica di attacco casuale dell'IA/CPU sulla griglia amica.
+ */
 function eseguiAttaccoNemico() {
-    const celleNonVisitate = Array.from(celleGrigliaAmica).filter((cella) => !cella.dataset.stato);
+    const celleNonVisitate = Array.from(celleGrigliaAmica).filter((cella) => !cella.stato);
 
     if (celleNonVisitate.length === 0) {
         terminaPartita("Pareggio: tutte le celle sono state attaccate.");
         return;
     }
 
+    // Selezione di una cella casuale non ancora attaccata
     const cella = celleNonVisitate[Math.floor(Math.random() * celleNonVisitate.length)];
-    const riga = Number(cella.dataset.row);
-    const colonna = Number(cella.dataset.col);
+    const riga = cella.riga;
+    const colonna = cella.colonna;
 
-    cella.dataset.stato = "colpita";
+    cella.stato = "colpita";
 
-    if (cella.dataset.shipId) {
+    if (cella.shipId) {
         cella.classList.add("colpita");
         cella.textContent = "✕";
-        const naveAmica = naviUtente.find((nave) => nave.id === cella.dataset.shipId);
+        const naveAmica = naviUtente.find((nave) => nave.id === cella.shipId);
         if (naveAmica) {
             naveAmica.colpite = (naveAmica.colpite || 0) + 1;
             if (controllaAffondamento(naveAmica, "amica")) {
@@ -548,6 +603,7 @@ function eseguiAttaccoNemico() {
         cella.textContent = "•";
     }
 
+    // Ritorno del turno all'utente
     turno = "utente";
     document.getElementById("istruzioni").innerHTML = "Il tuo turno: scegli una cella dell'avversario";
 }
@@ -557,10 +613,12 @@ function gestisciClickStart() {
         inizializzaGioco();
         return;
     }
-
     Start();
 }
 
+/**
+ * Avvia ufficialmente la partita dopo aver controllato che il posizionamento sia completo.
+ */
 function Start() {
     if (!tutteLeNaviPosizionate()) {
         document.getElementById("istruzioni").innerHTML = "Posiziona tutte le navi prima di iniziare il gioco.";
