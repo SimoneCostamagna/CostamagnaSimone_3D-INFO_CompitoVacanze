@@ -21,7 +21,6 @@ let tentativiEffettuati = 0;
 let partitaTerminata = false;
 
 window.onload = () => {
-    document.getElementById("selettoreDifficolta").addEventListener("change", cambiaDifficolta);
     inizializzaGioco();
     document.getElementById("btnRuota").addEventListener("click", ruotaNaveSelezionata);
     document.getElementById("btnRuota").classList.add("d-none");
@@ -63,12 +62,6 @@ function inizializzaGioco() {
     celleGrigliaAmica = Array.from(griglia2.querySelectorAll(".cella"));
     celleGrigliaAvversaria = Array.from(griglia1.querySelectorAll(".cella"));
     caricaNavi();
-}
-
-function cambiaDifficolta() {
-    const valore = document.getElementById("selettoreDifficolta").value;
-    dimensioneGriglia = Number(valore);
-    inizializzaGioco();
 }
 
 function generaGriglia(Griglia) {
@@ -133,14 +126,12 @@ function applicaOrientazione(nave, dimensioneCella = 20) {
         return;
     }
 
-    const dimensioneSegmento = Math.max(36, Math.min(48, Math.floor(dimensioneCella * 1.1)));
-
     if (nave.orientazione === "verticale") {
-        nave.elemento.style.width = dimensioneSegmento + "px";
-        nave.elemento.style.height = dimensioneSegmento * nave.lunghezza + "px";
+        nave.elemento.style.width = dimensioneCella + "px";
+        nave.elemento.style.height = (dimensioneCella * nave.lunghezza) + "px";
     } else {
-        nave.elemento.style.width = dimensioneSegmento * nave.lunghezza + "px";
-        nave.elemento.style.height = dimensioneSegmento + "px";
+        nave.elemento.style.width = (dimensioneCella * nave.lunghezza) + "px";
+        nave.elemento.style.height = dimensioneCella + "px";
     }
 
     nave.elemento.style.transform = "rotate(0deg)";
@@ -257,19 +248,30 @@ function posizionaNave(nave, posizioni) {
     });
 
     const contenitoreGriglia = griglia2.querySelector(".grid");
+    contenitoreGriglia.style.position = "relative";
+
     if (nave.elemento.parentElement) {
         nave.elemento.parentElement.removeChild(nave.elemento);
     }
     contenitoreGriglia.appendChild(nave.elemento);
 
+    const primaCella = posizioni[0];
+    const rectGrid = contenitoreGriglia.getBoundingClientRect();
+    const rectCella = primaCella.getBoundingClientRect();
+
+    const top = rectCella.top - rectGrid.top;
+    const left = rectCella.left - rectGrid.left;
+    const dimCella = rectCella.width;
+
     nave.elemento.classList.add("nave-posizionata");
     nave.elemento.style.margin = "0";
     nave.elemento.style.position = "absolute";
-    nave.elemento.style.left = posizioni[0].offsetLeft + "px";
-    nave.elemento.style.top = posizioni[0].offsetTop + "px";
+    nave.elemento.style.left = left + "px";
+    nave.elemento.style.top = top + "px";
     nave.elemento.style.pointerEvents = "none";
     nave.elemento.style.zIndex = "10";
-    applicaOrientazione(nave, posizioni[0].offsetWidth);
+
+    applicaOrientazione(nave, dimCella);
 
     nave.celle = posizioni;
     nave.posizionato = true;
@@ -324,7 +326,8 @@ function ruotaNaveSelezionata() {
             posizionaNave(naveSelezionata, nuovePosizioni);
         } else {
             naveSelezionata.orientazione = orientazionePrecedente;
-            applicaOrientazione(naveSelezionata);
+            const rectCella = primaCella.getBoundingClientRect();
+            applicaOrientazione(naveSelezionata, rectCella.width);
         }
     } else {
         applicaOrientazione(naveSelezionata);

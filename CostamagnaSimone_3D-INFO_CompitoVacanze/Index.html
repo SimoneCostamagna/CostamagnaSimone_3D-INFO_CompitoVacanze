@@ -9,39 +9,25 @@
 </head>
 <body class="grid">
     <div class="row">
-        <!-- MENU SINISTRA -->
         <div class="col-1" id="MenuAvversario">
             <h5 class="mt-5">Navi Nemiche</h5>
             <div id="NaviNemiche"></div>
         </div>
-        <!-- CORPO PRINCIPALE -->
         <div class="col" id="body"> 
-            <!-- ISTRUZIONI E BOTTONE -->
-            <label for="selettoreDifficolta" class="text-light mb-2">Difficoltà</label>
-            <select id="selettoreDifficolta" class="form-select form-select-sm selettore-difficolta">
-                <option value="8">8x8</option>
-                <option value="9">9x9</option>
-                <option value="10">10x10</option>
-            </select>
             <h1 class="text-light" id="istruzioni">Posiziona tutte le navi e poi premi Finito</h1>
             <div id="timerPartita" class="timer-partita">Tempo: 00:00</div>
             <div id="conteggioTentativi" class="timer-partita">Tentativi: 0</div>
             <div id="messaggioAffondamento" class="alert alert-info d-none mt-2"></div>
             <button onclick="gestisciClickStart()" class="btn btn-success m-5 btn-lg" id="btnStart">Finito</button>
-            <!-- GRIGLIA DI GIOCO -->
-            <div class="grid">
-                <div class="row">
-                    <div class="col" id="GrigliaAvversaria">
-                        <p class="text-light">Avversario</p>
-                    </div>  
-                    <div class="col"></div>
-                    <div class="col" id="GrigliaAmica">
-                        <p class="text-light">Tu</p>
-                    </div>
+            <div class="griglia-gioco">
+                <div class="griglia-slot" id="GrigliaAvversaria">
+                    <p class="text-light">Avversario</p>
+                </div>
+                <div class="griglia-slot" id="GrigliaAmica">
+                    <p class="text-light">Tu</p>
                 </div>
             </div>
         </div>
-        <!-- MENU DESTRA -->
         <div class="col-1" id="MenuAmico">
             <h5 class="mt-5">Navi Amiche</h5>
             <div id="NaviAmiche">
