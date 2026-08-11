@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battaglia Navale</title>
+    <link rel="stylesheet" href="CSS/Style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<body class="grid">
+    <div class="row">
+        <!-- MENU SINISTRA -->
+        <div class="col-1" id="MenuAvversario">
+            <h5 class="mt-5">Navi Nemiche</h5>
+            <div id="NaviNemiche"></div>
+        </div>
+        <!-- CORPO PRINCIPALE -->
+        <div class="col" id="body"> 
+            <!-- ISTRUZIONI E BOTTONE -->
+            <label for="selettoreDifficolta" class="text-light mb-2">Difficoltà</label>
+            <select id="selettoreDifficolta" class="form-select form-select-sm selettore-difficolta">
+                <option value="8">8x8</option>
+                <option value="9">9x9</option>
+                <option value="10">10x10</option>
+            </select>
+            <h1 class="text-light" id="istruzioni">Posiziona tutte le navi e poi premi Finito</h1>
+            <div id="timerPartita" class="timer-partita">Tempo: 00:00</div>
+            <div id="conteggioTentativi" class="timer-partita">Tentativi: 0</div>
+            <div id="messaggioAffondamento" class="alert alert-info d-none mt-2"></div>
+            <button onclick="gestisciClickStart()" class="btn btn-success m-5 btn-lg" id="btnStart">Finito</button>
+            <!-- GRIGLIA DI GIOCO -->
+            <div class="grid">
+                <div class="row">
+                    <div class="col" id="GrigliaAvversaria">
+                        <p class="text-light">Avversario</p>
+                    </div>  
+                    <div class="col"></div>
+                    <div class="col" id="GrigliaAmica">
+                        <p class="text-light">Tu</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- MENU DESTRA -->
+        <div class="col-1" id="MenuAmico">
+            <h5 class="mt-5">Navi Amiche</h5>
+            <div id="NaviAmiche">
+
+            </div>
+        </div>
+    </div>
+
+    <button id="btnRuota" class="btn-ruota d-none" aria-label="Ruota nave" title="Ruota nave">↻</button>
+    
+    <script src="JS/Script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+</body>
+</html>
